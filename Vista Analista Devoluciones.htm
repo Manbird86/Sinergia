@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Vista Ingresos - Control de Devoluciones</title>
+  <style>
+    :root {
+      --primary-orange: #FF6347; /* Color naranja de los botones principales del boceto */
+      --dark-gray: #3A3A3A;     /* Color de botones secundarios y acciones */
+      --bg-gray: #F0F2F5;
+      --input-readonly: #E9ECEF;
+      --text-main: #333333;
+      --ok-green: #D4EDDA;
+      --ok-text: #155724;
+      --error-red: #F8D7DA;
+      --error-text: #721C24;
+      --border-color: #CCCCCC;
+    }
+
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    
+    body {
+      margin: 0;
+      padding: 20px;
+      background-color: var(--bg-gray);
+      color: var(--text-main);
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      background: #fff;
+      padding: 30px;
+      border-radius: 8px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+
+    /* Navbar / Header Actions */
+    .top-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 25px;
+      border-bottom: 2px solid var(--bg-gray);
+      padding-bottom: 15px;
+    }
+    .top-header h1 { font-size: 20px; margin: 0; color: var(--dark-gray); }
+    .nav-buttons { display: flex; gap: 10px; }
+
+    /* Botones Estilos */
+    button {
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      padding: 10px 18px;
+      font-size: 14px;
+      transition: opacity 0.2s ease;
+    }
+    button:hover:not(:disabled) { opacity: 0.9; }
+    button:disabled { background-color: #CCC !important; color: #666 !important; cursor: not-allowed; }
+    
+    .btn-orange { background-color: var(--primary-orange); color: #fff; }
+    .btn-dark { background-color: var(--dark-gray); color: #fff; }
+
+    /* Selectores Principales */
+    .selectors-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 15px;
+      align-items: center;
+      background: #F8F9FA;
+      padding: 15px;
+      border-radius: 6px;
+      margin-bottom: 25px;
+      border: 1px solid #E2E8F0;
+    }
+    .selector-group { display: flex; align-items: center; gap: 10px; }
+    .selectors-bar label { font-weight: bold; font-size: 15px; }
+    select, input, textarea {
+      padding: 8px 12px;
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      font-size: 14px;
+    }
+    select:focus, input:focus { outline: none; border-color: var(--dark-gray); }
+
+    /* Formularios de Información Bloqueados (Readonly) */
+    fieldset {
+      border: none;
+      padding: 0;
+      margin: 0 0 25px 0;
+    }
+    fieldset legend {
+      font-weight: bold;
+      font-size: 16px;
+      text-decoration: underline;
+      margin-bottom: 15px;
+      color: #1A1A1A;
+    }
+    .grid-form {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 15px 40px;
+    }
+    .form-group {
+      display: grid;
+      grid-template-columns: 140px 1fr;
+      align-items: center;
+    }
+    .form-group-full {
+      grid-column: span 2;
+      display: grid;
+      grid-template-columns: 140px 1fr;
+      align-items: center;
+    }
+    .form-group label, .form-group-full label { font-size: 14px; color: #555; }
+    .form-group input, .form-group-full input {
+      background-color: var(--input-readonly);
+      color: #444;
+      width: 100%;
+    }
+    .remito-wrapper { display: flex; gap: 8px; width: 100%; }
+
+    /* Estructura de Tablas */
+    .table-container {
+      overflow-x: auto;
+      margin-bottom: 25px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    th {
+      background-color: #7A7A7A;
+      color: white;
+      padding: 10px;
+      text-align: left;
+      border: 1px solid #666;
+    }
+    td {
+      padding: 8px;
+      border: 1px solid var(--border-color);
+      background-color: var(--input-readonly);
+      vertical-align: middle;
+    }
+
+    .spacer-col {
+      background-color: transparent !important;
+      border: none !important;
+      width: 30px;
+    }
+    th.spacer-col { background-color: transparent !important; border: none !important; }
+
+    th.sap-header { background-color: var(--primary-orange); border-color: #D04F37; }
+    th.ns-header { background-color: #6C757D; border-color: #5A6268; }
+
+    td.editable-cell { background-color: #FFFFFF !important; }
+    td.editable-cell input { width: 100%; text-align: center; font-weight: bold; }
+
+    .stock-ok { background-color: var(--ok-green) !important; color: var(--ok-text); }
+    .stock-bad { background-color: var(--error-red) !important; color: var(--error-text); }
+
+    .btn-table { padding: 4px 8px; font-size: 12px; border-radius: 4px; }
+    .btn-alert { background-color: #333; color: #fff; font-weight: bold; display: none; }
+    .btn-alert.active { display: inline-block; background-color: #C00; }
+    .btn-alert.completed { background-color: #28A745 !important; }
+
+    .row-processed td { opacity: 0.6; background-color: #E2E8F0 !important; }
+    .row-processed input { background-color: #E2E8F0 !important; pointer-events: none; }
+
+    .obs-section { margin-top: 20px; }
+    .obs-section textarea { width: 100%; min-height: 60px; background-color: var(--input-readonly); }
+
+    .footer-actions {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 30px;
+      border-top: 2px solid var(--bg-gray);
+      padding-top: 20px;
+    }
+
+    /* Modales Estructura */
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal.open { display: flex; }
+    .modal-content {
+      background: #fff;
+      padding: 25px;
+      border-radius: 8px;
+      max-width: 500px;
+      width: 100%;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+      position: relative;
+    }
+    .modal-close {
+      position: absolute;
+      top: 10px;
+      right: 15px;
+      font-size: 22px;
+      cursor: pointer;
+      color: #999;
+    }
+    .modal-close:hover { color: #333; }
+    .modal h3 { margin-top: 0; margin-bottom: 15px; color: var(--dark-gray); border-bottom: 1px solid #EEE; padding-bottom: 10px;}
+    
+    .pallet-badge {
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 10px;
+      margin-left: 5px;
+      background-color: #DC3545;
+      color: white;
+    }
+    .pallet-badge.ready { background-color: #28A745; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <header class="top-header">
+    <h1>Vista Ingresos</h1>
+    <div class="nav-buttons">
+      <button class="btn-orange">Devoluciones</button>
+      <button class="btn-dark">Seguimiento</button>
+    </div>
+  </header>
+
+  <section class="selectors-bar">
+    <div class="selector-group">
+      <label for="selectPedido">N° Pedido</label>
+      <select id="selectPedido">
+        <option value="">Seleccione Pedido</option>
+        <option value="900123">900123 (TECHMOVIL - 2 Pallets)</option>
+        <option value="900456">900456 (CINETIK SRL - 3 Pallets)</option>
+        <option value="900789">900789 (TCTECH SRL - 1 Pallet)</option>
+      </select>
+    </div>
+
+    <div class="selector-group">
+      <label for="selectPallet">N° Pallet</label>
+      <select id="selectPallet" disabled>
+        <option value="">--</option>
+      </select>
+      <span id="palletStatusLabel"></span>
+    </div>
+
+    <button id="btnVerFotos" class="btn-dark" type="button" disabled>Ver Fotos Origen</button>
+    <button id="btnSubirFotosBulto" class="btn-orange" type="button" disabled>📸 Subir Fotos Bulto</button>
+  </section>
+
+  <fieldset>
+    <legend>Información del cliente</legend>
+    <div class="grid-form">
+      <div class="form-group">
+        <label>Contratista</label>
+        <input id="infoContratista" type="text" readonly>
+      </div>
+      <div class="form-group">
+        <label>Canal Operativo</label>
+        <input id="infoCanal" type="text" readonly>
+      </div>
+      <div class="form-group">
+        <label>N° Cliente</label>
+        <input id="infoCliente" type="text" readonly>
+      </div>
+      <div class="form-group">
+        <label>Referente</label>
+        <input id="infoReferente" type="text" readonly>
+      </div>
+      <div class="form-group">
+        <label>Centro</label>
+        <input id="infoCentro" type="text" readonly>
+      </div>
+      <div class="form-group">
+        <label>Sitio</label>
+        <input id="infoSitio" type="text" readonly>
+      </div>
+      <div class="form-group">
+        <label>Almacén</label>
+        <input id="infoAlmacen" type="text" readonly>
+      </div>
+      <div class="form-group">
+        <label>Remito Interno</label>
+        <div class="remito-wrapper">
+          <input id="infoRemito" type="text" readonly>
+          <button class="btn-dark btn-table" id="btnVerRemito" type="button" disabled>Ver</button>
+        </div>
+      </div>
+      <div class="form-group-full">
+        <label>Dirección</label>
+        <input id="infoDireccion" type="text" readonly>
+      </div>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Selección método de devolución y centro de distribución</legend>
+    <div class="grid-form">
+      <div class="form-group">
+        <label>Método</label>
+        <input id="infoMetodo" type="text" readonly>
+      </div>
+      <div class="form-group">
+        <label>CD</label>
+        <input id="infoCD" type="text" readonly>
+      </div>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Declaración de materiales</legend>
+    <div class="table-container">
+      <table id="tablaIngresos">
+        <thead>
+          <tr>
+            <th>Código SAP</th>
+            <th>Descripción</th>
+            <th>Lote</th>
+            <th>Cantidad</th>
+            <th>NS</th>
+            <th class="spacer-col"></th>
+            <th class="sap-header">Stock SAP</th>
+            <th class="ns-header">NS</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td colspan="9" style="text-align: center; background: #fff;">Seleccione un Pedido y un Pallet para cargar los datos.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </fieldset>
+
+  <section class="obs-section">
+    <label style="font-weight: bold; font-size: 14px; display:block; margin-bottom:5px;">Observaciones de la Solicitud</label>
+    <textarea id="infoObservaciones" readonly placeholder="Sin observaciones del contratista."></textarea>
+  </section>
+
+  <footer class="footer-actions">
+    <button id="btnProcesarPallet" class="btn-dark" type="button" disabled>Procesar Pallet</button>
+    <button id="btnFinalizarProcesamiento" class="btn-orange" type="button" disabled>Finalizar Procesamiento</button>
+  </footer>
+</div>
+
+<div id="modalFotos" class="modal">
+  <div class="modal-content">
+    <span class="modal-close" onclick="cerrarModal('modalFotos')">&times;</span>
+    <h3>Foto de Evidencia del Contratista</h3>
+    <div style="border: 2px dashed #CCC; padding: 40px; text-align: center; background: #FAFAFA;">
+      <span style="font-size: 40px;">📸</span>
+      <p style="margin-top: 10px; font-weight: 600;" id="txtNombreFoto">Foto_Pallet_Evidencia.png</p>
+      <p style="font-size: 12px; color: #666;">Cargada correctamente por el contratista en origen.</p>
+    </div>
+    <div style="margin-top: 15px; text-align: right;">
+      <button class="btn-dark" onclick="cerrarModal('modalFotos')">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<div id="modalSubirFotosBulto" class="modal">
+  <div class="modal-content">
+    <span class="modal-close" onclick="cerrarModal('modalSubirFotosBulto')">&times;</span>
+    <h3>📸 Evidencia de Recepción del Bulto</h3>
+    <p style="font-size: 13px; color: #555;">Suba las fotografías generales que demuestren cómo se recibió físicamente este bulto/pallet en el centro logístico.</p>
+    
+    <div style="margin: 15px 0; padding: 15px; border: 1px solid #DDD; background: #FAF9F6; border-radius: 6px;">
+      <label style="font-size: 13px; font-weight: bold; display: block; margin-bottom: 8px;">Seleccionar Archivos / Fotos</label>
+      <input type="file" id="fileBultoFotos" multiple style="width:100%; background:#FFF; padding:5px; border:1px solid #CCC; border-radius:4px;">
+    </div>
+    
+    <div id="listaFotosBultoCargadas" style="font-size: 13px; color: #28A745; margin-bottom: 15px; font-weight: 600;"></div>
+
+    <div style="margin-top: 20px; display: flex; justify-content: flex-end; gap: 10px;">
+      <button class="btn-dark" onclick="cerrarModal('modalSubirFotosBulto')">Cancelar</button>
+      <button class="btn-orange" onclick="guardarFotosBulto()">Guardar Evidencia</button>
+    </div>
+  </div>
+</div>
+
+<div id="modalNS" class="modal">
+  <div class="modal-content">
+    <span class="modal-close" onclick="cerrarModal('modalNS')">&times;</span>
+    <h3>Ingreso de Números de Serie (NS)</h3>
+    <p style="font-size: 13px; color: #555;">Ingrese las series detectadas físicamente para el material: <strong id="lblMaterialNS">--</strong></p>
+    <label style="font-size: 12px; font-weight: bold; display: block; margin-bottom: 5px;">Series esperadas: <span id="lblCantEsperada">0</span></label>
+    <textarea id="txtListaNS" placeholder="Escriba o escanee un NS por línea..." style="width: 100%; min-height: 120px; font-family: monospace; resize: vertical; background: #fff;"></textarea>
+    <div style="margin-top: 15px; display: flex; justify-content: flex-end; gap: 10px;">
+      <button class="btn-dark" onclick="cerrarModal('modalNS')">Cancelar</button>
+      <button class="btn-orange" onclick="guardarSeriesRow()">Guardar Series</button>
+    </div>
+  </div>
+</div>
+
+<div id="modalDiscrepancia" class="modal">
+  <div class="modal-content">
+    <span class="modal-close" onclick="cerrarModal('modalDiscrepancia')">&times;</span>
+    <h3 style="color: var(--error-text);">⚠️ Registrar Discrepancia de Stock</h3>
+    <p style="font-size: 13px; margin-bottom: 15px;">La cantidad física ingresada no coincide con la declaración del contratista.</p>
+    
+    <label style="font-size: 13px; font-weight: bold; display: block; margin-bottom: 5px;">Observación para el Contratista</label>
+    <textarea id="txtObsDiscrepancia" placeholder="Detalle el motivo del rechazo o diferencia detectada..." style="width: 100%; min-height: 80px; background: #fff; margin-bottom: 15px;"></textarea>
+    
+    <label style="font-size: 13px; font-weight: bold; display: block; margin-bottom: 5px;">Adjuntar evidencia específica de línea (Opcional)</label>
+    <input type="file" id="fileDiscrepancia" style="width: 100%; background: #FFF; padding: 5px;">
+    
+    <div style="margin-top: 20px; display: flex; justify-content: flex-end; gap: 10px;">
+      <button class="btn-dark" onclick="cerrarModal('modalDiscrepancia')">Cancelar</button>
+      <button class="btn-orange" onclick="guardarDiscrepanciaRow()">Guardar Alerta</button>
+    </div>
+  </div>
+</div>
+
+<div id="modalFinalizar" class="modal">
+  <div class="modal-content">
+    <span class="modal-close" onclick="cerrarModal('modalFinalizar')">&times;</span>
+    <h3>¿Finalizar Procesamiento Total?</h3>
+    <p>Se guardará el control de todos los pallets asociados a este pedido. Esta acción consolidará los ingresos en SAP y notificará las observaciones al contratista.</p>
+    <p style="font-weight: bold; color: var(--primary-orange);">¿Está seguro de que desea finalizar?</p>
+    <div style="margin-top: 20px; display: flex; justify-content: flex-end; gap: 10px;">
+      <button class="btn-dark" onclick="cerrarModal('modalFinalizar')">No, revisar</button>
+      <button class="btn-orange" onclick="confirmarCierreProcesamiento()">Sí, Finalizar</button>
+    </div>
+  </div>
+</div>
+
+
+<script>
+  // --- BASE DE DATOS FICTICIA ---
+  const maestroPedidos = {
+    "900123": {
+      info: { contratista: "TECHMOVIL", cliente: "255110", centro: "N905", almacen: "A23M", direccion: "Miguel Caneo 55", canal: "IPTV", referente: "Pablo Tenca", sitio: "Sitio Troncal 1", remito: "RE-88219", metodo: "Entrega en CD", cd: "CLC", obs: "Devolución de excedentes de obra civil e IPTV." },
+      pallets: {
+        "Pallet 1": [
+          { codigo: "4021522", desc: "Ménsula 50 mm", lote: "Sin uso", cant: 10, seriado: true },
+          { codigo: "4011001", desc: "Soporte mural", lote: "Usado", cant: 5, seriado: false }
+        ],
+        "Pallet 2": [
+          { codigo: "4033003", desc: "Cable coaxial RG6", lote: "Sin uso", cant: 120, seriado: false }
+        ]
+      }
+    },
+    "900456": {
+      info: { contratista: "CINETIK SRL", cliente: "261000", centro: "N906", almacen: "B24N", direccion: "Rivadavia 457", canal: "FTTH", referente: "Nicolas Gomez", sitio: "Sitio Central Norte", remito: "RE-44102", metodo: "Entrega en CD", cd: "NOR", obs: "Materiales recuperados de abonados dados de baja." },
+      pallets: {
+        "Pallet 1": [
+          { codigo: "4021522", desc: "Ménsula 50 mm", lote: "Fallado", cant: 3, seriado: true }
+        ],
+        "Pallet 2": [
+          { codigo: "4011001", desc: "Soporte mural", lote: "Sin uso", cant: 25, seriado: false }
+        ],
+        "Pallet 3": [
+          { codigo: "4033003", desc: "Cable coaxial RG6", lote: "Usado", cant: 300, seriado: false }
+        ]
+      }
+    },
+    "900789": {
+      info: { contratista: "TCTECH SRL", cliente: "271005", centro: "N907", almacen: "C54L", direccion: "Juan B Justo 1050", canal: "FTTH", referente: "Pablo Tenca", sitio: "Nodo Distribución Oeste", remito: "RE-10922", metodo: "Solicitud Retiro", cd: "Transporte", obs: "Retiro programado por fin de contrato logístico." },
+      pallets: {
+        "Pallet 1": [
+          { codigo: "4021522", desc: "Ménsula 50 mm", lote: "Sin uso", cant: 15, seriado: true },
+          { codigo: "4033003", desc: "Cable coaxial RG6", lote: "Sin uso", cant: 80, seriado: false }
+        ]
+      }
+    }
+  };
+
+  // --- ESTADO DINÁMICO DE LA APLICACIÓN ---
+  let estadoTrabajo = {
+    pedidoActual: "",
+    palletActual: "",
+    memoriaIngresos: {} 
+  };
+
+  let filaContextoIndex = null;
+
+  // --- ELEMENTOS DEL DOM ---
+  const selectPedido = document.getElementById("selectPedido");
+  const selectPallet = document.getElementById("selectPallet");
+  const btnVerFotos = document.getElementById("btnVerFotos");
+  const btnSubirFotosBulto = document.getElementById("btnSubirFotosBulto");
+  const btnVerRemito = document.getElementById("btnVerRemito");
+  const tablaBody = document.querySelector("#tablaIngresos tbody");
+  const btnProcesarPallet = document.getElementById("btnProcesarPallet");
+  const btnFinalizarProcesamiento = document.getElementById("btnFinalizarProcesamiento");
+  const palletStatusLabel = document.getElementById("palletStatusLabel");
+
+  const fieldsInfo = {
+    contratista: document.getElementById("infoContratista"),
+    canal: document.getElementById("infoCanal"),
+    cliente: document.getElementById("infoCliente"),
+    referente: document.getElementById("infoReferente"),
+    centro: document.getElementById("infoCentro"),
+    sitio: document.getElementById("infoSitio"),
+    almacen: document.getElementById("infoAlmacen"),
+    remito: document.getElementById("infoRemito"),
+    direccion: document.getElementById("infoDireccion"),
+    metodo: document.getElementById("infoMetodo"),
+    cd: document.getElementById("infoCD"),
+    obs: document.getElementById("infoObservaciones")
+  };
+
+  function init() {
+    selectPedido.addEventListener("change", handlePedidoChange);
+    selectPallet.addEventListener("change", handlePalletChange);
+    btnVerFotos.addEventListener("click", () => abrirModal('modalFotos'));
+    btnSubirFotosBulto.addEventListener("click", abrirModalFotosBulto);
+    btnProcesarPallet.addEventListener("click", procesarPalletActual);
+    btnFinalizarProcesamiento.addEventListener("click", () => abrirModal('modalFinalizar'));
+  }
+
+  function handlePedidoChange() {
+    const nroPedido = selectPedido.value;
+    estadoTrabajo.pedidoActual = nroPedido;
+    estadoTrabajo.palletActual = "";
+    
+    if (!nroPedido) {
+      limpiarCamposCliente();
+      selectPallet.innerHTML = '<option value="">--</option>';
+      selectPallet.disabled = true;
+      btnVerFotos.disabled = true;
+      btnSubirFotosBulto.disabled = true;
+      btnVerRemito.disabled = true;
+      tablaBody.innerHTML = '<tr><td colspan="9" style="text-align: center; background: #fff;">Seleccione un Pedido y un Pallet para cargar los datos.</td></tr>';
+      evaluarBotonFinalizar();
+      return;
+    }
+
+    const dataPedido = maestroPedidos[nroPedido];
+    fieldsInfo.contratista.value = dataPedido.info.contratista;
+    fieldsInfo.canal.value = dataPedido.info.canal;
+    fieldsInfo.cliente.value = dataPedido.info.cliente;
+    fieldsInfo.referente.value = dataPedido.info.referente;
+    fieldsInfo.centro.value = dataPedido.info.centro;
+    fieldsInfo.sitio.value = dataPedido.info.sitio;
+    fieldsInfo.almacen.value = dataPedido.info.almacen;
+    fieldsInfo.remito.value = dataPedido.info.remito;
+    fieldsInfo.direccion.value = dataPedido.info.direccion;
+    fieldsInfo.metodo.value = dataPedido.info.metodo;
+    fieldsInfo.cd.value = dataPedido.info.cd;
+    fieldsInfo.obs.value = dataPedido.info.obs;
+
+    btnVerRemito.disabled = false;
+    btnVerFotos.disabled = false;
+
+    if (!estadoTrabajo.memoriaIngresos[nroPedido]) {
+      estadoTrabajo.memoriaIngresos[nroPedido] = {
+        finalizado: false,
+        pallets: {}
+      };
+      Object.keys(dataPedido.pallets).forEach(pName => {
+        estadoTrabajo.memoriaIngresos[nroPedido].pallets[pName] = {
+          procesado: false,
+          fotosBultoCount: 0, // Contador de imágenes de recepción del bulto
+          filas: dataPedido.pallets[pName].map(m => ({
+            ...m,
+            stockSAP: "",       
+            seriesCargadas: [], 
+            observacion: "",    
+            tieneAdjunto: false,
+            filaConfirmada: false 
+          }))
+        };
+      });
+    }
+
+    selectPallet.innerHTML = '<option value="">Seleccione Pallet</option>';
+    Object.keys(dataPedido.pallets).forEach(pName => {
+      const opt = document.createElement("option");
+      opt.value = pName;
+      opt.textContent = pName;
+      selectPallet.appendChild(opt);
+    });
+    selectPallet.disabled = false;
+    
+    tablaBody.innerHTML = '<tr><td colspan="9" style="text-align: center; background: #fff;">Seleccione el Pallet específico en el menú superior para auditar.</td></tr>';
+    palletStatusLabel.textContent = "";
+    btnProcesarPallet.disabled = true;
+    btnSubirFotosBulto.disabled = true;
+    evaluarBotonFinalizar();
+  }
+
+  function handlePalletChange() {
+    const pName = selectPallet.value;
+    estadoTrabajo.palletActual = pName;
+
+    if (!pName) {
+      tablaBody.innerHTML = '<tr><td colspan="9" style="text-align: center; background: #fff;">Seleccione el Pallet específico en el menú superior para auditar.</td></tr>';
+      palletStatusLabel.textContent = "";
+      btnProcesarPallet.disabled = true;
+      btnSubirFotosBulto.disabled = true;
+      return;
+    }
+
+    btnSubirFotosBulto.disabled = false;
+    actualizarEstiloBotonFotosBulto();
+    renderTablaPallet();
+  }
+
+  function actualizarEstiloBotonFotosBulto() {
+    const ped = estadoTrabajo.pedidoActual;
+    const pal = estadoTrabajo.palletActual;
+    const count = estadoTrabajo.memoriaIngresos[ped].pallets[pal].fotosBultoCount || 0;
+    
+    if (count > 0) {
+      btnSubirFotosBulto.textContent = `📸 Bulto: ${count} Foto(s)`;
+      btnSubirFotosBulto.style.backgroundColor = "#28A745";
+    } else {
+      btnSubirFotosBulto.textContent = "📸 Subir Fotos Bulto";
+      btnSubirFotosBulto.style.backgroundColor = "var(--primary-orange)";
+    }
+  }
+
+  function renderTablaPallet() {
+    const ped = estadoTrabajo.pedidoActual;
+    const pal = estadoTrabajo.palletActual;
+    const dataPalletMemoria = estadoTrabajo.memoriaIngresos[ped].pallets[pal];
+
+    if (dataPalletMemoria.procesado) {
+      palletStatusLabel.innerHTML = '<span class="pallet-badge ready">Listo (Procesado)</span>';
+    } else {
+      palletStatusLabel.innerHTML = '<span class="pallet-badge">Pendiente</span>';
+    }
+
+    tablaBody.innerHTML = "";
+
+    dataPalletMemoria.filas.forEach((fila, index) => {
+      const tr = document.createElement("tr");
+      if (fila.filaConfirmada) {
+        tr.classList.add("row-processed");
+      }
+
+      let claseColorStock = "";
+      if (fila.stockSAP !== "") {
+        claseColorStock = (Number(fila.stockSAP) === fila.cant) ? "stock-ok" : "stock-bad";
+      }
+
+      const mostrarAlerta = (fila.stockSAP !== "" && Number(fila.stockSAP) !== fila.cant);
+      let claseAlerta = mostrarAlerta ? "btn-alert active" : "btn-alert";
+      if (fila.observacion !== "") claseAlerta += " completed"; 
+
+      const deshabilitarBtnNS = !fila.seriado || fila.filaConfirmada;
+
+      tr.innerHTML = `
+        <td>${fila.codigo}</td>
+        <td>${fila.desc}</td>
+        <td><span class="muted">${fila.lote}</span></td>
+        <td style="font-weight:bold; text-align:center;">${fila.cant}</td>
+        <td style="text-align:center;">${fila.seriado ? '📄 Sem.' : 'No'}</td>
+        
+        <td class="spacer-col"></td>
+        
+        <td class="editable-cell ${claseColorStock}">
+          <input type="number" min="0" class="input-stock-sap" value="${fila.stockSAP}" data-index="${index}" ${fila.filaConfirmada ? 'disabled' : ''} style="width:70px;">
+        </td>
+        <td style="text-align:center;">
+          <button type="button" class="btn-dark btn-table btn-ns-add" data-index="${index}" ${deshabilitarBtnNS ? 'disabled' : ''}>+</button>
+        </td>
+        <td>
+          <div style="display:flex; gap:6px; align-items:center; justify-content:center;">
+            <button type="button" class="btn-table ${claseAlerta}" data-index="${index}" ${fila.filaConfirmada ? 'disabled' : ''}>!</button>
+            <button type="button" class="btn-orange btn-table btn-row-confirm" data-index="${index}" ${fila.stockSAP === "" ? 'disabled' : ''}>
+              ${fila.filaConfirmada ? '🔓 Reabrir' : '✔️ Procesar'}
+            </button>
+          </div>
+        </td>
+      `;
+
+      tr.querySelector(".input-stock-sap").addEventListener("input", handleStockInput);
+      tr.querySelector(".btn-ns-add").addEventListener("click", () => abrirModalNS(index));
+      tr.querySelector(".btn-alert").addEventListener("click", () => abrirModalDiscrepancia(index));
+      tr.querySelector(".btn-row-confirm").addEventListener("click", () => toggleConfirmarFila(index));
+
+      tablaBody.appendChild(tr);
+    });
+
+    evaluarBotonProcesarPallet();
+  }
+
+  function handleStockInput(e) {
+    const idx = e.target.dataset.index;
+    const valor = e.target.value.trim();
+    const ped = estadoTrabajo.pedidoActual;
+    const pal = estadoTrabajo.palletActual;
+    const fila = estadoTrabajo.memoriaIngresos[ped].pallets[pal].filas[idx];
+
+    fila.stockSAP = valor !== "" ? Number(valor) : "";
+
+    if (fila.stockSAP === "" || fila.stockSAP === fila.cant) {
+      fila.observacion = "";
+      fila.tieneAdjunto = false;
+    }
+
+    renderTablaPallet();
+  }
+
+  function toggleConfirmarFila(idx) {
+    const ped = estadoTrabajo.pedidoActual;
+    const pal = estadoTrabajo.palletActual;
+    const fila = estadoTrabajo.memoriaIngresos[ped].pallets[pal].filas[idx];
+
+    if (!fila.filaConfirmada && fila.stockSAP !== fila.cant && fila.observacion.trim() === "") {
+      alert("Atención: Debe hacer clic en el botón de alerta (!) y registrar obligatoriamente una observación del desvío antes de procesar la línea.");
+      abrirModalDiscrepancia(idx);
+      return;
+    }
+
+    fila.filaConfirmada = !fila.filaConfirmada;
+    renderTablaPallet();
+  }
+
+  function evaluarBotonProcesarPallet() {
+    const ped = estadoTrabajo.pedidoActual;
+    const pal = estadoTrabajo.palletActual;
+    if (!ped || !pal) return;
+
+    const filas = estadoTrabajo.memoriaIngresos[ped].pallets[pal].filas;
+    const todasProcesadas = filas.every(f => f.filaConfirmada === true);
+
+    btnProcesarPallet.disabled = !todasProcesadas;
+  }
+
+  function procesarPalletActual() {
+    const ped = estadoTrabajo.pedidoActual;
+    const pal = estadoTrabajo.palletActual;
+
+    // Validación extra solicitada de forma implícita: ¿Subió las fotos obligatorias del bulto recibido?
+    const fotosCount = estadoTrabajo.memoriaIngresos[ped].pallets[pal].fotosBultoCount || 0;
+    if (fotosCount === 0) {
+      alert("Requisito de ingreso obligatorio: Por favor, cargue primero las fotos de evidencia de cómo se recibió este bulto utilizando el botón naranja de la barra superior.");
+      abrirModalFotosBulto();
+      return;
+    }
+
+    estadoTrabajo.memoriaIngresos[ped].pallets[pal].procesado = true;
+    alert(`El ${pal} ha sido catalogado como PROCESADO con éxito.`);
+    
+    renderTablaPallet();
+    evaluarBotonFinalizar();
+  }
+
+  function evaluarBotonFinalizar() {
+    const ped = estadoTrabajo.pedidoActual;
+    if (!ped) {
+      btnFinalizarProcesamiento.disabled = true;
+      return;
+    }
+
+    const dictPallets = estadoTrabajo.memoriaIngresos[ped].pallets;
+    const listaPallets = Object.keys(dictPallets);
+    const todosListos = listaPallets.every(pKey => dictPallets[pKey].procesado === true);
+
+    btnFinalizarProcesamiento.disabled = !todosListos;
+  }
+
+  function confirmarCierreProcesamiento() {
+    cerrarModal('modalFinalizar');
+    const nroLegajo = Math.floor(Math.random() * 80000) + 11000;
+    
+    alert(`¡PROCESAMIENTO FINALIZADO!\n\nEl pedido N° ${estadoTrabajo.pedidoActual} fue guardado y cerrado en el sistema.\nRegistrado bajo el número de operador: Legajo N° ${nroLegajo}.`);
+    
+    selectPedido.value = "";
+    handlePedidoChange();
+  }
+
+  // --- INTERACCIONES DE MODALES EN ACCESO GLOBAL ---
+  
+  function abrirModal(id) { 
+    document.getElementById(id).classList.add("open"); 
+  }
+  
+  function cerrarModal(id) { 
+    document.getElementById(id).classList.remove("open"); 
+  }
+
+  // Modal: Fotos de Recepción Generales del Bulto
+  function abrirModalFotosBulto() {
+    const ped = estadoTrabajo.pedidoActual;
+    const pal = estadoTrabajo.palletActual;
+    const count = estadoTrabajo.memoriaIngresos[ped].pallets[pal].fotosBultoCount || 0;
+    
+    document.getElementById("fileBultoFotos").value = "";
+    const contenedorLista = document.getElementById("listaFotosBultoCargadas");
+    
+    if (count > 0) {
+      contenedorLista.textContent = `✔️ Actualmente hay (${count}) foto(s) de recepción guardada(s) para este pallet.`;
+    } else {
+      contenedorLista.textContent = "Aún no se han anexado imágenes del bulto.";
+    }
+
+    abrirModal('modalSubirFotosBulto');
+  }
+
+  function guardarFotosBulto() {
+    const fileInput = document.getElementById("fileBultoFotos");
+    const ped = estadoTrabajo.pedidoActual;
+    const pal = estadoTrabajo.palletActual;
+
+    if (fileInput.files.length > 0) {
+      // Guardamos la cantidad simulada de fotos cargadas
+      estadoTrabajo.memoriaIngresos[ped].pallets[pal].fotosBultoCount = fileInput.files.length;
+      alert(`Se guardaron exitosamente ${fileInput.files.length} fotos como evidencia del estado del bulto.`);
+    } else {
+      // Si el operario no eligió archivos nuevos pero ya tenía guardados, se respeta la cantidad anterior
+      const countExistente = estadoTrabajo.memoriaIngresos[ped].pallets[pal].fotosBultoCount || 0;
+      if(countExistente === 0) {
+         alert("Debe seleccionar al menos una foto para guardar.");
+         return;
+      }
+    }
+
+    cerrarModal('modalSubirFotosBulto');
+    actualizarEstiloBotonFotosBulto();
+  }
+
+  // Modal: Series (NS)
+  function abrirModalNS(idx) {
+    filaContextoIndex = idx;
+    const ped = estadoTrabajo.pedidoActual;
+    const pal = estadoTrabajo.palletActual;
+    const fila = estadoTrabajo.memoriaIngresos[ped].pallets[pal].filas[idx];
+
+    document.getElementById("lblMaterialNS").textContent = fila.desc;
+    document.getElementById("lblCantEsperada").textContent = fila.stockSAP !== "" ? fila.stockSAP : fila.cant;
+    document.getElementById("txtListaNS").value = fila.seriesCargadas.join("\n");
+
+    abrirModal('modalNS');
+  }
+
+  function guardarSeriesRow() {
+    const texto = document.getElementById("txtListaNS").value;
+    const seriesArr = texto.split("\n").map(s => s.trim()).filter(s => s !== "");
+
+    const ped = estadoTrabajo.pedidoActual;
+    const pal = estadoTrabajo.palletActual;
+    const fila = estadoTrabajo.memoriaIngresos[ped].pallets[pal].filas[filaContextoIndex];
+
+    fila.seriesCargadas = seriesArr;
+    cerrarModal('modalNS');
+    renderTablaPallet();
+  }
+
+  // Modal: Alertas de Discrepancias (!)
+  function abrirModalDiscrepancia(idx) {
+    filaContextoIndex = idx;
+    const ped = estadoTrabajo.pedidoActual;
+    const pal = estadoTrabajo.palletActual;
+    const fila = estadoTrabajo.memoriaIngresos[ped].pallets[pal].filas[idx];
+
+    document.getElementById("txtObsDiscrepancia").value = fila.observacion;
+    document.getElementById("fileDiscrepancia").value = ""; 
+
+    abrirModal('modalDiscrepancia');
+  }
+
+  function guardarDiscrepanciaRow() {
+    const obs = document.getElementById("txtObsDiscrepancia").value.trim();
+    const fileInput = document.getElementById("fileDiscrepancia");
+
+    if (obs === "") {
+      alert("Debe proveer una aclaración escrita sobre la diferencia de inventario hallada.");
+      return;
+    }
+
+    const ped = estadoTrabajo.pedidoActual;
+    const pal = estadoTrabajo.palletActual;
+    const fila = estadoTrabajo.memoriaIngresos[ped].pallets[pal].filas[filaContextoIndex];
+
+    fila.observacion = obs;
+    fila.tieneAdjunto = fileInput.files.length > 0;
+
+    cerrarModal('modalDiscrepancia');
+    renderTablaPallet();
+  }
+
+  // Helpers auxiliares
+  function limpiarCamposCliente() {
+    Object.keys(fieldsInfo).forEach(key => fieldsInfo[key].value = "");
+  }
+
+  window.addEventListener("click", (e) => {
+    if(e.target.classList.contains("modal")) { e.target.classList.remove("open"); }
+  });
+
+  // Inicialización de escuchas nativas
+  init();
+</script>
+</body>
+</html>

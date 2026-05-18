@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Vista Seguimiento - Control de Devoluciones</title>
+  <style>
+    :root {
+      --primary-orange: #FF6347; 
+      --dark-gray: #3A3A3A;     
+      --bg-gray: #F0F2F5;
+      --input-readonly: #E9ECEF;
+      --text-main: #333333;
+      --ok-green: #D4EDDA;
+      --ok-text: #155724;
+      --error-red: #F8D7DA;
+      --error-text: #721C24;
+      --border-color: #CCCCCC;
+      --warning-yellow: #FFF3CD;
+      --warning-text: #856404;
+      --info-blue: #D1ECF1;
+      --info-text: #0C5460;
+    }
+
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    
+    body {
+      margin: 0;
+      padding: 20px;
+      background-color: var(--bg-gray);
+      color: var(--text-main);
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      background: #fff;
+      padding: 30px;
+      border-radius: 8px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+
+    /* Header Principal */
+    .top-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    .top-header h1 { font-size: 16px; margin: 0; color: #555; font-weight: normal; }
+    .nav-buttons { display: flex; gap: 10px; }
+
+    /* Botones Estilos */
+    button {
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      padding: 10px 18px;
+      font-size: 14px;
+      transition: all 0.2s ease;
+    }
+    button:hover:not(:disabled) { opacity: 0.9; }
+    
+    .btn-orange { background-color: var(--primary-orange); color: #fff; }
+    .btn-dark { background-color: var(--dark-gray); color: #fff; }
+    .btn-gray { background-color: #7A7A7A; color: #fff; }
+    
+    /* Bloque de Herramientas Superiores */
+    .tools-bar {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 25px;
+    }
+
+    /* Bloque de Filtros Rápidos (Estados) */
+    .status-filters {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 20px;
+      border-bottom: 1px solid #E2E8F0;
+      padding-bottom: 15px;
+    }
+    .btn-filter-status {
+      background-color: #A0A0A0;
+      color: white;
+      padding: 8px 16px;
+    }
+    .btn-filter-status.active {
+      background-color: var(--dark-gray) !important;
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.2);
+    }
+    /* Colores específicos de estado para las badges de la tabla */
+    .badge {
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-weight: bold;
+      font-size: 12px;
+      display: inline-block;
+    }
+    .st-pendiente { background-color: var(--info-blue); color: var(--info-text); }
+    .st-procesamiento { background-color: var(--warning-yellow); color: var(--warning-text); }
+    .st-procesado { background-color: var(--ok-green); color: var(--ok-text); }
+    .st-observado { background-color: var(--error-red); color: var(--error-text); }
+
+    /* Estructura de Tablas */
+    .table-container {
+      overflow-x: auto;
+      margin-bottom: 25px;
+      min-height: 250px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th {
+      background-color: #7A7A7A;
+      color: white;
+      padding: 12px 10px;
+      text-align: left;
+      border: 1px solid #666;
+      font-weight: 600;
+    }
+    td {
+      padding: 10px;
+      border: 1px solid var(--border-color);
+      background-color: #FFFFFF;
+      vertical-align: middle;
+    }
+    tr.clickable-row { cursor: pointer; }
+    tr.clickable-row:hover td { background-color: #F8F9FA; }
+
+    .footer-actions {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 20px;
+    }
+
+    /* Modales Estructura */
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal.open { display: flex; }
+    .modal-content {
+      background: #fff;
+      padding: 25px;
+      border-radius: 8px;
+      max-width: 650px;
+      width: 100%;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+      position: relative;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .modal-close {
+      position: absolute;
+      top: 10px;
+      right: 15px;
+      font-size: 22px;
+      cursor: pointer;
+      color: #999;
+    }
+    .modal h3 { margin-top: 0; margin-bottom: 15px; color: var(--dark-gray); border-bottom: 1px solid #EEE; padding-bottom: 10px;}
+    
+    /* Selector de simulación de Rol */
+    .role-simulator {
+      background: #E2E8F0;
+      padding: 8px 12px;
+      border-radius: 6px;
+      margin-bottom: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      background: #F8F9FA;
+      padding: 12px;
+      border-radius: 6px;
+      margin-bottom: 15px;
+      border: 1px solid #E2E8F0;
+    }
+    .meta-item { font-size: 13px; }
+    .meta-item strong { color: #555; }
+
+    textarea, input[type="text"], select {
+      width: 100%;
+      padding: 8px 12px;
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      font-size: 13px;
+    }
+    
+    .box-discrepancia {
+      background-color: var(--error-red);
+      color: var(--error-text);
+      padding: 12px;
+      border-radius: 6px;
+      margin-bottom: 15px;
+      font-size: 13px;
+    }
+    .box-respuesta {
+      background-color: var(--ok-green);
+      color: var(--ok-text);
+      padding: 12px;
+      border-radius: 6px;
+      margin-bottom: 15px;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <header class="top-header">
+    <h1>Vista Seguimiento Ingresos y Contratistas</h1>
+    <div class="nav-buttons">
+      <button class="btn-orange" onclick="alert('Redireccionando a Vista Ingresos...')">Devoluciones</button>
+      <button class="btn-dark">Seguimiento</button>
+    </div>
+  </header>
+
+  <section class="tools-bar">
+    <button class="btn-orange" onclick="abrirModal('modalAgenda')">Agenda</button>
+    <button class="btn-orange" onclick="abrirModal('modalFiltro')">Filtro</button>
+    <button class="btn-orange" onclick="abrirModal('modalNotificaciones')">Notificaciones <span id="notifCount" style="background:white; color:var(--primary-orange); padding:2px 6px; border-radius:50%; font-size:11px; font-weight:bold;">1</span></button>
+    <button class="btn-orange" onclick="abrirModal('modalDashboard')">Dashboard</button>
+  </section>
+
+  <section class="status-filters">
+    <button class="btn-filter-status active" id="btnFiltroAll" onclick="filtrarEstado('TODOS')">Todos</button>
+    <button class="btn-filter-status" id="btnFiltroPendiente" onclick="filtrarEstado('PENDIENTE')">Pendiente</button>
+    <button class="btn-filter-status" id="btnFiltroProcesamiento" onclick="filtrarEstado('EN PROCESAMIENTO')">En Procesamiento</button>
+    <button class="btn-filter-status" id="btnFiltroProcesado" onclick="filtrarEstado('PROCESADO')">Procesado</button>
+    <button class="btn-filter-status" id="btnFiltroObservado" onclick="filtrarEstado('OBSERVADO')">Observado</button>
+  </section>
+
+  <section class="table-container">
+    <table id="tablaSeguimiento">
+      <thead>
+        <tr>
+          <th>N° Pedido</th>
+          <th>Cant. Pallets</th>
+          <th>Cliente</th>
+          <th>Método</th>
+          <th>CD</th>
+          <th>Fec y Hr Turno</th>
+          <th>Fec y Hr Recepción</th>
+          <th>Fec y Hr Cierre</th>
+          <th>Estado</th>
+        </tr>
+      </thead>
+      <tbody>
+        </tbody>
+    </table>
+  </section>
+
+  <footer class="footer-actions">
+    <button class="btn-orange" onclick="exportarExcel()">Exportar</button>
+  </footer>
+</div>
+
+<div id="modalDetallePedido" class="modal">
+  <div class="modal-content">
+    <span class="modal-close" onclick="cerrarModal('modalDetallePedido')">&times;</span>
+    <h3>Detalle de Gestión - Pedido <span id="detPedidoId">--</span></h3>
+    
+    <div class="role-simulator">
+      <span><strong>Simulador de Entorno:</strong> Estás visualizando la pantalla como:</span>
+      <select id="selectRolSimulado" onchange="cambiarRolSimulado()" style="width: 200px; font-weight: bold;">
+        <option value="contratista">Contratista</option>
+        <option value="operario" selected>Operario Logística</option>
+      </select>
+    </div>
+
+    <div class="meta-grid">
+      <div class="meta-item"><strong>Contratista:</strong> <span id="detContratista">--</span></div>
+      <div class="meta-item"><strong>Método:</strong> <span id="detMetodo">--</span></div>
+      <div class="meta-item"><strong>Centro/CD:</strong> <span id="detCD">--</span></div>
+      <div class="meta-item"><strong>Cant. Pallets:</strong> <span id="detPallets">--</span></div>
+      <div class="meta-item"><strong>Turno:</strong> <span id="detFecTurno">--</span></div>
+      <div class="meta-item"><strong>Estado:</strong> <span id="detEstadoBadge">--</span></div>
+    </div>
+
+    <div id="seccionObservacionLogistica" style="display:none;">
+      <div class="box-discrepancia">
+        <strong>⚠️ Hallazgo de Auditoría (Logística):</strong>
+        <p id="txtDetalleObsLogistica" style="margin: 5px 0 0 0; font-style: italic;"></p>
+      </div>
+    </div>
+
+    <div id="seccionRespuestaContratista" style="display:none;">
+      <div class="box-respuesta">
+        <strong>💬 Descargo / Respuesta del Contratista:</strong>
+        <p id="txtDetalleRespuestaContratista" style="margin: 5px 0 0 0; font-style: italic;"></p>
+        <div id="adjuntoContratistaContenedor" style="margin-top: 5px; font-size: 11px; font-weight: bold;"></div>
+      </div>
+    </div>
+
+    <div id="accionRolContratista" style="display:none; border-top: 1px solid #EEE; padding-top: 15px; margin-top: 15px;">
+      <h4>Responder a la Observación</h4>
+      <p style="font-size:12px; color:#666; margin-top:-10px;">Alegue los motivos del desvío o acepte los valores detectados físicamente en el CD.</p>
+      <div style="margin-bottom:10px;">
+        <textarea id="txtNuevaRespuestaContratista" rows="3" placeholder="Escriba su comentario aquí..."></textarea>
+      </div>
+      <div style="margin-bottom:15px;">
+        <label style="font-size:12px; font-weight:bold; display:block; margin-bottom:4px;">Adjuntar Evidencia de Despacho (Opcional)</label>
+        <input type="file" id="fileContratistaEvidencia" style="font-size:12px;">
+      </div>
+      <div style="text-align:right;">
+        <button class="btn-orange" onclick="contratistaEnviarRespuesta()">Enviar Respuesta</button>
+      </div>
+    </div>
+
+    <div id="accionRolOperario" style="display:none; border-top: 1px solid #EEE; padding-top: 15px; margin-top: 15px;">
+      <h4>Acciones de Cierre de Procesamiento</h4>
+      <p style="font-size:12px; color:#666; margin-top:-10px;">Una vez aclarada la diferencia, evalúe si consolida el registro definitivo en SAP.</p>
+      <div style="display:flex; justify-content:flex-end; gap:10px;">
+        <button class="btn-gray" onclick="cerrarModal('modalDetallePedido')">Mantener Observado</button>
+        <button class="btn-orange" onclick="operarioCerrarProcesamiento()">Aceptar y Cerrar Procesamiento</button>
+      </div>
+    </div>
+
+    <div id="accionNoRequerida" style="display:none; text-align:center; padding:15px; color:#666; font-style:italic;">
+      Este pedido no registra observaciones pendientes de resolución en este estado.
+    </div>
+  </div>
+</div>
+
+<div id="modalAgenda" class="modal">
+  <div class="modal-content">
+    <span class="modal-close" onclick="cerrarModal('modalAgenda')">&times;</span>
+    <h3>🗓️ Agenda de Turnos de Recepción</h3>
+    <p style="font-size: 13px; color: #555;">Visualización operativa de turnos programados en el CD:</p>
+    <div style="background:#F8F9FA; padding:10px; border-radius:6px; font-size:12px; line-height:1.6;">
+      • <strong>Hoy 08:30</strong> - TECHMOVIL (Pedido 900123) - CD: CLC - <span style="color:red;">Arribado</span><br>
+      • <strong>Hoy 11:00</strong> - CINETIK SRL (Pedido 900456) - CD: NOR - <span style="color:orange;">En Proceso</span><br>
+      • <strong>Mañana 09:00</strong> - TCTECH SRL (Pedido 900789) - CD: CLC - <span style="color:blue;">Programado</span><br>
+      • <strong>Viernes 14:00</strong> - DISTRIBUIDORA SUR (Pedido 901122) - CD: SUR - <span style="color:green;">Disponible</span>
+    </div>
+  </div>
+</div>
+
+<div id="modalFiltro" class="modal">
+  <div class="modal-content">
+    <span class="modal-close" onclick="cerrarModal('modalFiltro')">&times;</span>
+    <h3>🔍 Filtrado Avanzado</h3>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:15px;">
+      <div>
+        <label style="font-size:12px; font-weight:bold;">N° Pedido Exacto</label>
+        <input type="text" id="filterNroPedido" placeholder="Ej: 900123">
+      </div>
+      <div>
+        <label style="font-size:12px; font-weight:bold;">Contratista</label>
+        <input type="text" id="filterContratista" placeholder="Ej: TECHMOVIL">
+      </div>
+      <div style="grid-column: span 2;">
+        <label style="font-size:12px; font-weight:bold;">Rango de Fechas (Turno)</label>
+        <div style="display:flex; gap:5px; align-items:center;">
+          <input type="text" placeholder="DD/MM/AAAA" style="width:100%;">
+          <span>al</span>
+          <input type="text" placeholder="DD/MM/AAAA" style="width:100%;">
+        </div>
+      </div>
+    </div>
+    <div style="text-align:right; gap:10px; display:flex; justify-content:flex-end;">
+      <button class="btn-gray" onclick="limpiarFiltrosAvanzados()">Limpiar</button>
+      <button class="btn-orange" onclick="aplicarFiltrosAvanzados()">Aplicar Filtro</button>
+    </div>
+  </div>
+</div>
+
+<div id="modalNotificaciones" class="modal">
+  <div class="modal-content">
+    <span class="modal-close" onclick="cerrarModal('modalNotificaciones')">&times;</span>
+    <h3>🔔 Centro de Novedades</h3>
+    <div id="listaNotificaciones" style="font-size: 13px;">
+      <div style="padding:10px; background:var(--warning-yellow); border-left:4px solid var(--warning-text); margin-bottom:8px; border-radius:4px;">
+        <strong>Novedad de Reclamo:</strong> El contratista <strong>TECHMOVIL</strong> ha respondido la observación del Pedido <strong>900123</strong> alegando error de estiba de origen.
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="modalDashboard" class="modal">
+  <div class="modal-content">
+    <span class="modal-close" onclick="cerrarModal('modalDashboard')">&times;</span>
+    <h3>📊 Métricas de Control Logístico</h3>
+    <div style="display:grid; grid-template-columns: repeat(2, 1fr); gap:12px; margin-top:10px;">
+      <div style="background:#FFF3CD; padding:15px; border-radius:6px; text-align:center; border:1px solid #FFEBAA;">
+        <span style="font-size:24px; font-weight:bold; color:#856404;">1</span>
+        <div style="font-size:11px; font-weight:600; text-transform:uppercase; color:#666;">Pedidos Observados</div>
+      </div>
+      <div style="background:#D4EDDA; padding:15px; border-radius:6px; text-align:center; border:1px solid #C3E6CB;">
+        <span style="font-size:24px; font-weight:bold; color:#155724;">94.2%</span>
+        <div style="font-size:11px; font-weight:600; text-transform:uppercase; color:#666;">Efectividad de Entrega</div>
+      </div>
+      <div style="background:#D1ECF1; padding:15px; border-radius:6px; text-align:center; border:1px solid #BEE5EB;">
+        <span style="font-size:24px; font-weight:bold; color:#0C5460;">120</span>
+        <div style="font-size:11px; font-weight:600; text-transform:uppercase; color:#666;">Bultos Totales Mes</div>
+      </div>
+      <div style="background:#F8D7DA; padding:15px; border-radius:6px; text-align:center; border:1px solid #F5C6CB;">
+        <span style="font-size:24px; font-weight:bold; color:#721C24;">2.1 días</span>
+        <div style="font-size:11px; font-weight:600; text-transform:uppercase; color:#666;">Tiempo Medio de Resolución</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<script>
+  // --- BASE DE DATOS DINÁMICA DE SEGUIMIENTO ---
+  let datasetSeguimiento = [
+    { id: "900123", pallets: 2, cliente: "TECHMOVIL (255110)", metodo: "Entrega en CD", cd: "CLC", fTurno: "18/05/2026 08:30", fRecepcion: "18/05/2026 08:45", fCierre: "", estado: "OBSERVADO", obsLogistica: "Se detectó faltante de 2 unidades de Ménsula de 50mm contra la declaración del remito físico.", respuestaContratista: "", adjuntoContratista: false },
+    { id: "900456", pallets: 3, cliente: "CINETIK SRL (261000)", metodo: "Entrega en CD", cd: "NOR", fTurno: "18/05/2026 11:00", fRecepcion: "18/05/2026 11:15", fCierre: "", estado: "EN PROCESAMIENTO", obsLogistica: "", respuestaContratista: "", adjuntoContratista: false },
+    { id: "900789", pallets: 1, cliente: "TCTECH SRL (271005)", metodo: "Solicitud Retiro", cd: "CLC", fTurno: "17/05/2026 09:00", fRecepcion: "17/05/2026 09:10", fCierre: "17/05/2026 10:30", estado: "PROCESADO", obsLogistica: "", respuestaContratista: "", adjuntoContratista: false },
+    { id: "901122", pallets: 4, cliente: "DISTRIBUIDORA SUR", metodo: "Entrega en CD", cd: "SUR", fTurno: "22/05/2026 14:00", fRecepcion: "", fCierre: "", estado: "PENDIENTE", obsLogistica: "", respuestaContratista: "", adjuntoContratista: false }
+  ];
+
+  let filtroEstadoActual = "TODOS";
+  let pedidoSeleccionadoId = null;
+
+  // DOM Elements
+  const tablaBody = document.querySelector("#tablaSeguimiento tbody");
+
+  function init() {
+    renderTabla();
+  }
+
+  // RENDERIZADO FILTRADO DE LA TABLA
+  function renderTabla(dataFiltrada = null) {
+    const dataAUsar = dataFiltrada || datasetSeguimiento;
+    tablaBody.innerHTML = "";
+
+    const dataFinal = dataAUsar.filter(item => {
+      if (filtroEstadoActual === "TODOS") return true;
+      return item.estado === filtroEstadoActual;
+    });
+
+    if(dataFinal.length === 0) {
+      tablaBody.innerHTML = `<tr><td colspan="9" style="text-align:center; color:#888;">No se encontraron registros con los criterios seleccionados.</td></tr>`;
+      return;
+    }
+
+    dataFinal.forEach(item => {
+      const tr = document.createElement("tr");
+      tr.classList.add("clickable-row");
+      tr.onclick = () => verDetallePedido(item.id);
+
+      let claseBadge = "badge ";
+      if (item.estado === "PENDIENTE") claseBadge += "st-pendiente";
+      if (item.estado === "EN PROCESAMIENTO") claseBadge += "st-procesamiento";
+      if (item.estado === "PROCESADO") claseBadge += "st-procesado";
+      if (item.estado === "OBSERVADO") claseBadge += "st-observado";
+
+      tr.innerHTML = `
+        <td style="font-weight:bold; color:var(--primary-orange);">${item.id}</td>
+        <td style="text-align:center;">${item.pallets}</td>
+        <td>${item.cliente}</td>
+        <td>${item.metodo}</td>
+        <td>${item.cd}</td>
+        <td>${item.fTurno}</td>
+        <td>${item.fRecepcion || '--'}</td>
+        <td>${item.fCierre || '--'}</td>
+        <td><span class="${claseBadge}">${item.estado}</span></td>
+      `;
+      tablaBody.appendChild(tr);
+    });
+  }
+
+  // FILTROS RÁPIDOS POR ESTADO
+  function filtrarEstado(estado) {
+    filtroEstadoActual = estado;
+    
+    // Cambiar clase activa en los botones
+    document.querySelectorAll(".status-filters button").forEach(btn => btn.classList.remove("active"));
+    
+    if (estado === "TODOS") document.getElementById("btnFiltroAll").classList.add("active");
+    if (estado === "PENDIENTE") document.getElementById("btnFiltroPendiente").classList.add("active");
+    if (estado === "EN PROCESAMIENTO") document.getElementById("btnFiltroProcesamiento").classList.add("active");
+    if (estado === "PROCESADO") document.getElementById("btnFiltroProcesado").classList.add("active");
+    if (estado === "OBSERVADO") document.getElementById("btnFiltroObservado").classList.add("active");
+
+    renderTabla();
+  }
+
+  // FILTRADO AVANZADO (MODAL)
+  function aplicarFiltrosAvanzados() {
+    const pedBusqueda = document.getElementById("filterNroPedido").value.trim();
+    const contBusqueda = document.getElementById("filterContratista").value.trim().toUpperCase();
+
+    let filtrados = datasetSeguimiento.filter(item => {
+      let matchPedido = true;
+      let matchContratista = true;
+
+      if (pedBusqueda !== "") matchPedido = item.id.includes(pedBusqueda);
+      if (contBusqueda !== "") matchContratista = item.cliente.toUpperCase().includes(contBusqueda);
+
+      return matchPedido && matchContratista;
+    });
+
+    cerrarModal('modalFiltro');
+    renderTabla(filtrados);
+  }
+
+  function limpiarFiltrosAvanzados() {
+    document.getElementById("filterNroPedido").value = "";
+    document.getElementById("filterContratista").value = "";
+    renderTabla();
+  }
+
+  // CONTROL DEL MODAL DE DETALLE Y GESTIÓN
+  function verDetallePedido(id) {
+    pedidoSeleccionadoId = id;
+    const item = datasetSeguimiento.find(p => p.id === id);
+
+    document.getElementById("detPedidoId").textContent = item.id;
+    document.getElementById("detContratista").textContent = item.cliente;
+    document.getElementById("detMetodo").textContent = item.metodo;
+    document.getElementById("detCD").textContent = item.cd;
+    document.getElementById("detPallets").textContent = item.pallets;
+    document.getElementById("detFecTurno").textContent = item.fTurno;
+    
+    const badge = document.getElementById("detEstadoBadge");
+    badge.textContent = item.estado;
+    badge.className = "badge " + (item.estado === "OBSERVADO" ? "st-observado" : item.estado === "PROCESADO" ? "st-procesado" : item.estado === "PENDIENTE" ? "st-pendiente" : "st-procesamiento");
+
+    // Limpiar entradas viejas
+    document.getElementById("txtNuevaRespuestaContratista").value = "";
+    document.getElementById("fileContratistaEvidencia").value = "";
+
+    actualizarInterfazSegunEstadoYRol(item);
+    abrirModal('modalDetallePedido');
+  }
+
+  function actualizarInterfazSegunEstadoYRol(item) {
+    const rol = document.getElementById("selectRolSimulado").value;
+
+    // Control de bloques de hallazgos
+    if (item.estado === "OBSERVADO") {
+      document.getElementById("seccionObservacionLogistica").style.display = "block";
+      document.getElementById("txtDetalleObsLogistica").textContent = item.obsLogistica;
+
+      if(item.respuestaContratista !== "") {
+        document.getElementById("seccionRespuestaContratista").style.display = "block";
+        document.getElementById("txtDetalleRespuestaContratista").textContent = item.respuestaContratista;
+        document.getElementById("adjuntoContratistaContenedor").textContent = item.adjuntoContratista ? "📎 Archivo de contra-evidencia adjuntado." : "Sin archivos adjuntos.";
+      } else {
+        document.getElementById("seccionRespuestaContratista").style.display = "none";
+      }
+
+      // Mostrar acciones según Rol operativo
+      if (rol === "contratista") {
+        document.getElementById("accionRolContratista").style.display = "block";
+        document.getElementById("accionRolOperario").style.display = "none";
+        document.getElementById("accionNoRequerida").style.display = "none";
+      } else {
+        document.getElementById("accionRolContratista").style.display = "none";
+        document.getElementById("accionRolOperario").style.display = "block";
+        document.getElementById("accionNoRequerida").style.display = "none";
+      }
+
+    } else {
+      // Si no está observado no se requieren acciones cruzadas
+      document.getElementById("seccionObservacionLogistica").style.display = "none";
+      document.getElementById("seccionRespuestaContratista").style.display = "none";
+      document.getElementById("accionRolContratista").style.display = "none";
+      document.getElementById("accionRolOperario").style.display = "none";
+      document.getElementById("accionNoRequerida").style.display = "block";
+    }
+  }
+
+  function cambiarRolSimulado() {
+    const item = datasetSeguimiento.find(p => p.id === pedidoSeleccionadoId);
+    if(item) actualizarInterfazSegunEstadoYRol(item);
+  }
+
+  // ACCIÓN CONTRATISTA: ENVIAR RESPUESTA
+  function contratistaEnviarRespuesta() {
+    const txt = document.getElementById("txtNuevaRespuestaContratista").value.trim();
+    const fileInput = document.getElementById("fileContratistaEvidencia");
+
+    if(txt === "") {
+      alert("Debe ingresar un comentario para fundamentar su respuesta.");
+      return;
+    }
+
+    const item = datasetSeguimiento.find(p => p.id === pedidoSeleccionadoId);
+    item.respuestaContratista = txt;
+    item.adjuntoContratista = fileInput.files.length > 0;
+
+    alert("Respuesta enviada a la mesa de control de logística con éxito.");
+    
+    // Quitar la alerta visual del botón del header ya que fue atendido
+    document.getElementById("notifCount").style.display = "none";
+
+    actualizarInterfazSegunEstadoYRol(item);
+    renderTabla();
+  }
+
+  // ACCIÓN OPERARIO: CERRAR CASO DEFINITIVO
+  function operarioCerrarProcesamiento() {
+    const item = datasetSeguimiento.find(p => p.id === pedidoSeleccionadoId);
+    
+    const d = new Date();
+    const strFechaCierre = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+
+    item.estado = "PROCESADO";
+    item.fCierre = strFechaCierre;
+
+    alert(`Procesamiento cerrado formalmente en SAP.\nEl Pedido ${item.id} ha pasado a estado PROCESADO.`);
+    
+    cerrarModal('modalDetallePedido');
+    renderTabla();
+  }
+
+  // EXPORTACIÓN A EXCEL (SIMULADA)
+  function exportarExcel() {
+    alert("Exportando el listado actual en formato .XLSX conforme a los filtros aplicados en pantalla.");
+  }
+
+  // ACCESO GLOBAL MODALES
+  function abrirModal(id) { document.getElementById(id).classList.add("open"); }
+  function cerrarModal(id) { document.getElementById(id).classList.remove("open"); }
+
+  window.addEventListener("click", (e) => {
+    if(e.target.classList.contains("modal")) { e.target.classList.remove("open"); }
+  });
+
+  init();
+</script>
+</body>
+</html>
+

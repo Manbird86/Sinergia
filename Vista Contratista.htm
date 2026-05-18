@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Vista Contratista - Devoluciones Optimizadas V4</title>
+  <style>
+    :root{
+      --primary:#B00020;
+      --secondary:#6C757D;
+      --bg:#F5F5F5;
+      --text:#2E2E2E;
+      --ok:#d4edda;
+      --error:#f8d7da;
+      --disabled:#bfbfbf;
+    }
+
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      padding:20px;
+      font-family: "Open Sans", sans-serif;
+      background:var(--bg);
+      color:var(--text);
+    }
+
+    header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;margin-bottom:22px}
+    h1{margin:0;color:var(--primary);font-size:22px}
+
+    .top-buttons{display:flex;gap:8px}
+    button{border:none;border-radius:6px;cursor:pointer;transition:background-color .15s ease,font-color .15s ease;font-size:14px;padding:8px 12px}
+    .primary{background:var(--primary);color:#fff;padding:10px 14px}
+    .primary:hover:not(:disabled){background:#990018}
+    .primary:disabled{background:var(--disabled);color:#666;cursor:not-allowed}
+    .secondary{background:var(--secondary);color:#fff}
+    .secondary:hover{background:#5a6268}
+
+    .card{background:#fff;padding:16px;border-radius:8px;box-shadow:0 2px 6px rgba(0,0,0,.05);margin-bottom:18px}
+    .card h2{margin-top:0;color:var(--primary);font-size:16px;margin-bottom:12px}
+
+    .grid-2-columns{display:flex;gap:22px;flex-wrap:wrap}
+    .column{flex:1;display:flex;flex-direction:column;gap:10px;min-width:220px}
+
+    label{font-weight:600;font-size:13px;margin-bottom:4px}
+    input,select,textarea{padding:9px;border:1px solid #ccc;border-radius:6px;font-size:14px;background:#fff;width:100%}
+    input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary)}
+
+    .remito-group{display:flex;gap:6px;align-items:center}
+    .attach{background:var(--primary);color:#fff;padding:8px;border-radius:6px}
+    .attach:hover{background:#990018}
+
+    .grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+
+    /* Ajustes de Tabla */
+    table{width:100%;border-collapse:collapse;margin-top:8px;font-size:14px}
+    th,td{padding:8px;border:1px solid #dde2e5;text-align:left;vertical-align:middle}
+    .ns-btn{background:var(--primary);color:#fff;padding:6px 8px;border-radius:6px}
+    .add-row{margin-top:10px;background:var(--primary);color:#fff;padding:8px 12px;border-radius:6px}
+    .add-row:hover{background:#990018}
+
+    /* === AJUSTE DE COLUMNA SAP (Separación visual) === */
+    #tablaMateriales th:nth-child(6), 
+    #tablaMateriales td:nth-child(6){
+        border-left: 3px solid var(--secondary); /* Borde más grueso para separar */
+        width: 100px; /* Ancho fijo para destacar el campo de SAP/Ingreso */
+        text-align: center;
+    }
+    /* ================================================= */
+
+    .actions{display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap;margin-top:18px}
+    .actions .left-group{display:flex;gap:12px;align-items:center}
+
+    textarea{min-height:100px;resize:vertical}
+
+    /* modal base */
+    .modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:999;align-items:center;justify-content:center;padding:16px}
+    .modal.open{display:flex}
+    /* Se aumenta el max-width para el modal de Pallet para acomodar los dos cuadros (QR y Foto) */
+    .modal-content{background:#fff;padding:18px;border-radius:8px;max-width:420px;width:100%;box-shadow:0 6px 24px rgba(0,0,0,.2);position:relative}
+    .modal-pallet-content{max-width: 600px;} /* Clase específica para el modal Pallet */
+    .close{position:absolute;right:12px;top:10px;font-size:18px;cursor:pointer}
+
+    .stock-ok{background:var(--ok)}
+    .stock-bad{background:var(--error)}
+
+    @media (max-width:768px){
+      .grid-2-columns{flex-direction:column}
+      .actions{flex-direction:column;align-items:stretch}
+    }
+
+    .muted{font-size:13px;color:#666}
+    .pallet-counter{font-weight:600}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Vista Contratista</h1>
+    <div class="top-buttons">
+      <button class="secondary" type="button">Seguimiento</button>
+      <button class="secondary" type="button">Nueva Solicitud</button>
+    </div>
+  </header>
+
+  <section class="card">
+    <h2>Información del Cliente</h2>
+    <div class="grid-2-columns">
+      <div class="column">
+        <label>Contratista</label>
+        <select id="contratista">
+          <option value="">Seleccionar Contratista</option>
+          <option value="TECHMOVIL">TECHMOVIL</option>
+          <option value="CINETIK SRL">CINETIK SRL</option>
+          <option value="TCTECH SRL">TCTECH SRL</option>
+        </select>
+
+        <label>N° Cliente</label>
+        <select id="cliente">
+          <option value="">Seleccionar N° Cliente</option>
+          <option value="255110">255110</option>
+          <option value="261000">261000</option>
+          <option value="271005">271005</option>
+        </select>
+
+        <label>Centro</label>
+        <input id="centro" readonly>
+
+        <label>Almacén</label>
+        <input id="almacen" readonly>
+
+        <label>Dirección</label>
+        <input id="direccion" readonly>
+      </div>
+
+      <div class="column">
+        <label>Canal Operativo</label>
+        <select id="canal">
+          <option>IPTV</option>
+          <option>FTTH</option>
+        </select>
+
+        <label>Referente</label>
+        <select id="referente">
+          <option>Pablo Tenca</option>
+          <option>Nicolas Gomez</option>
+        </select>
+
+        <label>Sitio</label>
+        <input id="sitio" placeholder="Sitio">
+
+        <label>Remito Interno</label>
+        <div class="remito-group">
+          <input id="remito" placeholder="Remito Interno">
+          <button class="attach" type="button">📎</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Método y CD</h2>
+    <div class="grid-2">
+      <div>
+        <label>Método</label>
+        <select id="metodo">
+          <option value="Entrega en CD">Entrega en CD</option>
+          <option value="Solicitud Retiro">Solicitud Retiro</option>
+        </select>
+      </div>
+
+      <div>
+        <label>Centro de Distribución</label>
+        <select id="cd"></select>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Materiales</h2>
+    <table id="tablaMateriales">
+      <thead>
+        <tr>
+          <th>Código SAP</th><th>Descripción</th><th>Lote</th><th>Cantidad</th>
+          <th>NS</th>
+          <th>Stock SAP</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><input type="text" class="codigo-sap" value="4021522"></td>
+          <td><input type="text" class="desc" readonly value="Ménsula 50 mm"></td>
+          <td><select class="lote"><option>Usado</option><option>Sin uso</option><option>Fallado</option></select></td>
+          <td><input type="number" class="cantidad" value="10" min="1"></td>
+          <td><button class="ns-btn" type="button">📄</button></td>
+          <td><input type="text" class="stock stock-ok" readonly value="12"></td>
+          <td><button class="delete-row" type="button">🗑️</button></td>
+        </tr>
+      </tbody>
+    </table>
+    <div style="display:flex;gap:8px;align-items:center;margin-top:10px">
+      <button class="add-row" id="btnAddRow" type="button">➕ Agregar fila</button>
+      <span class="muted">Agregar nueva línea de material</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Observaciones</h2>
+    <textarea id="observaciones" placeholder="Ingrese comentarios relevantes..."></textarea>
+  </section>
+
+  <div class="actions">
+    <div class="left-group">
+      <button class="primary" id="btnGenerarPallet" type="button">Generar Pallet</button>
+      <div class="muted"><span class="pallet-counter" id="palletCountLabel">Cantidad Pallets 0</span></div>
+    </div>
+    <div>
+      <button class="primary" id="btnFinalizar" type="button" disabled>Finalizar Solicitud</button>
+    </div>
+  </div>
+
+  <div id="modalTurno" class="modal">
+    <div class="modal-content">
+      <span class="close" id="modalClose">×</span>
+      <h3>Seleccionar Turno</h3>
+      <label>Fecha (desde hoy)</label>
+      <input id="fechaTurno" type="date">
+      <label>Horarios disponibles</label>
+      <select id="turnoHorario">
+        <option value="08:00">08:00</option>
+        <option value="10:00">10:00</option>
+        <option value="12:00">12:00</option>
+        <option value="14:00">14:00</option>
+        <option value="16:00">16:00</option>
+      </select>
+      <div style="margin-top:14px;display:flex;gap:8px;justify-content:flex-end">
+        <button class="secondary" id="cancelarTurno" type="button">Cancelar</button>
+        <button class="primary" id="confirmarTurno" type="button">Confirmar Turno</button>
+      </div>
+    </div>
+  </div>
+  
+  <div id="modalPallet" class="modal">
+    <div class="modal-content modal-pallet-content"> 
+      <span class="close" id="modalPalletClose">×</span>
+      <h3 id="palletModalTitle">Pallet N° 1 Generado</h3>
+      <h4 style="margin-top: -10px; color: var(--primary);">Imprimir QR y Subir Fotos</h4>       
+      <div style="display:flex;gap:20px;align-items:flex-start;margin:20px 0;flex-wrap:wrap;">
+        
+        <div style="flex:1;min-width:250px;text-align:center;padding:15px;border:1px solid #ccc;border-radius:6px;">
+          <h4>Descargar Código QR</h4> 
+<p class="muted">Obligatorio: Descargar e imprimpir. </p>
+          <button class="primary" id="btnDownloadQR" type="button" style="margin-top:10px; padding: 12px 20px; font-size: 16px;">
+            ⬇️ Descargar QR
+          </button>
+        </div>
+
+        <div style="flex:1;min-width:250px;padding:15px;border:1px solid #ccc;border-radius:6px;">
+          <h4>Adjuntar Foto del Pallet</h4>
+          <p class="muted">Obligatorio: Adjunte las fotos del pallet identificando con el QR visible.</p>
+          <label for="fotoPallet" class="primary" style="display:block;text-align:center;margin-top:10px;">
+            📸 Cargar Foto
+          </label>
+          <input type="file" id="fotoPallet" accept="image/jpeg,image/png" style="display:none;">
+          <p id="fotoStatus" class="muted" style="margin-top:10px;">Estado: Pendiente</p>
+        </div>
+      </div>
+      
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
+        <button class="primary" id="btnContinuarPallet" type="button" disabled>Continuar con otro Pallet</button>
+      </div>
+    </div>
+  </div>
+  <script>
+  (function(){
+    // Datos de ejemplo [cite: 19, 20, 21]
+    const datosCliente={
+      "TECHMOVIL-255110":{centro:"N905",almacen:"A23M",direccion:"Miguel Caneo 55"},
+      "CINETIK SRL-261000":{centro:"N906",almacen:"B24N",direccion:"Rivadavia 457"},
+      "TCTECH SRL-271005":{centro:"N907",almacen:"C54L",direccion:"Juan B Justo 1050"}
+    };
+    const cdOpciones={
+      "Entrega en CD":["CLC","NOR","MDZ","TUC","ROS"],
+      "Solicitud Retiro":["Transporte"]
+    };
+    const materiales={"4021522":"Ménsula 50 mm","4011001":"Soporte mural","4033003":"Cable coaxial RG6"};
+
+    // Elementos del DOM [cite: 22, 23]
+    const contratistaSel=document.getElementById("contratista");
+    const clienteSel=document.getElementById("cliente");
+    const centroInput=document.getElementById("centro");
+    const almacenInput=document.getElementById("almacen");
+    const direccionInput=document.getElementById("direccion");
+    const metodoSel=document.getElementById("metodo");
+    const cdSel=document.getElementById("cd");
+    const tablaBody=document.querySelector("#tablaMateriales tbody");
+    const btnAddRow=document.getElementById("btnAddRow");
+    const btnGenerarPallet=document.getElementById("btnGenerarPallet");
+    const btnFinalizar=document.getElementById("btnFinalizar");
+    const palletCountLabel=document.getElementById("palletCountLabel");
+
+    // Elementos del Modal de Turno
+    const modalTurno=document.getElementById("modalTurno");
+    const modalClose=document.getElementById("modalClose");
+    const cancelarTurnoBtn=document.getElementById("cancelarTurno");
+    const confirmarTurnoBtn=document.getElementById("confirmarTurno");
+    const fechaTurnoInput=document.getElementById("fechaTurno");
+    const turnoHorarioSel=document.getElementById("turnoHorario");
+    
+    // Elementos del Nuevo Modal de Pallet
+    const modalPallet = document.getElementById("modalPallet");
+    const modalPalletClose = document.getElementById("modalPalletClose");
+    const palletModalTitle = document.getElementById("palletModalTitle");
+    const btnContinuarPallet = document.getElementById("btnContinuarPallet");
+    const fotoPalletInput = document.getElementById("fotoPallet");
+    const fotoStatus = document.getElementById("fotoStatus");
+
+
+    let palletCount=0;
+
+    function init(){
+      actualizarCD();
+      metodoSel.addEventListener("change",()=>{
+        actualizarCD();
+        if(metodoSel.value==="Solicitud Retiro"){cdSel.value="Transporte";}
+      });
+      contratistaSel.addEventListener("change",actualizarDatos);
+      clienteSel.addEventListener("change",actualizarDatos);
+      btnAddRow.addEventListener("click",agregarFilaVacia);
+      tablaBody.addEventListener("input",handleTablaInput);
+      tablaBody.addEventListener("click",handleTablaClick);
+      btnGenerarPallet.addEventListener("click",generarPallet);
+      btnFinalizar.addEventListener("click",abrirModalTurno);
+      
+      // Eventos del Modal de Turno
+      modalClose.addEventListener("click",cerrarModalTurno);
+      cancelarTurnoBtn.addEventListener("click",cerrarModalTurno);
+      confirmarTurnoBtn.addEventListener("click",confirmarTurno);
+
+      // Eventos del Nuevo Modal de Pallet
+      modalPalletClose.addEventListener("click", cerrarModalPallet);
+      btnContinuarPallet.addEventListener("click", cerrarModalPallet); // Al continuar, se cierra y permite seguir con otro pallet
+      fotoPalletInput.addEventListener('change', handleFotoUpload); // Habilita continuar al cargar la foto
+      
+      window.addEventListener("click",(e)=>{
+          if(e.target===modalTurno)cerrarModalTurno();
+          if(e.target===modalPallet)cerrarModalPallet();
+      });
+
+      const hoy=new Date();fechaTurnoInput.min=hoy.toISOString().split("T")[0];
+      fechaTurnoInput.value=hoy.toISOString().split("T")[0];
+      actualizarPalletLabel();
+      btnFinalizar.disabled=true;
+    }
+
+    function actualizarDatos(){
+      const clave=`${contratistaSel.value}-${clienteSel.value}`;
+      const d=datosCliente[clave]||{centro:"",almacen:"",direccion:""};
+      centroInput.value=d.centro;almacenInput.value=d.almacen;direccionInput.value=d.direccion;
+    }
+    function actualizarCD(){
+      cdSel.innerHTML="";
+      const opts=cdOpciones[metodoSel.value]||[];
+      opts.forEach(o=>{const el=document.createElement("option");el.value=o;el.textContent=o;cdSel.appendChild(el);});
+      if(metodoSel.value==="Solicitud Retiro"){cdSel.value="Transporte";}
+    }
+
+    function agregarFilaVacia(){
+      const tr=document.createElement("tr");
+      // Stock queda como readonly en esta vista de Contratista
+      tr.innerHTML=`
+        <td><input type="text" class="codigo-sap" placeholder="Código"></td>
+        <td><input type="text" class="desc" readonly></td>
+        <td><select class="lote"><option>Usado</option><option>Sin uso</option><option>Fallado</option></select></td>
+        <td><input type="number" class="cantidad" value="1" min="1"></td>
+        <td><button class="ns-btn" type="button">📄</button></td>
+        <td><input type="text" class="stock" readonly></td>
+        <td><button class="delete-row" type="button">🗑️</button></td>`;
+      tablaBody.appendChild(tr);
+    }
+    function handleTablaInput(e){
+      const target=e.target;const row=target.closest("tr");if(!row)return;
+      const code=row.querySelector(".codigo-sap").value.trim();
+      const desc=row.querySelector(".desc");
+      const cant=row.querySelector(".cantidad");
+      const stock=row.querySelector(".stock");
+      if(target.classList.contains("codigo-sap")){
+        if(materiales[code]){
+          desc.value=materiales[code];cant.value=50;stock.value=51;marcarStock(cant,stock);
+        }else{desc.value="";stock.value="";stock.classList.remove("stock-ok","stock-bad");stock.style.background="";}
+      }
+      if(target.classList.contains("cantidad"))marcarStock(cant,stock);
+    }
+    function handleTablaClick(e){
+      if(e.target.classList.contains("delete-row")){e.target.closest("tr").remove();}
+    }
+    function marcarStock(c,s){
+      if(!s.value)return;const cant=+c.value||0;const st=+s.value||0;
+      s.classList.remove("stock-ok","stock-bad");
+      if(cant<=st){s.classList.add("stock-ok");}
+      else{s.classList.add("stock-bad");}
+    }
+
+    function generarPallet(){
+      const rows=[...tablaBody.querySelectorAll("tr")];
+      if(!rows.length)return alert("No hay materiales declarados.");
+      const bad=rows.filter(r=>{
+        const cant=+r.querySelector(".cantidad").value||0;
+        const stock=+r.querySelector(".stock").value||0;
+        return !stock||cant>stock;
+      });
+      if(bad.length)return alert("No se puede generar pallet: hay materiales sin stock lógico disponible.");
+      
+      palletCount++;
+      actualizarPalletLabel();
+      btnFinalizar.disabled=false;
+      
+      // *** Muestra el nuevo modal de confirmación del pallet ***
+      abrirModalPallet(palletCount); 
+      // *** Limpia los materiales para el siguiente pallet ***
+      tablaBody.innerHTML="";
+    }
+
+    function actualizarPalletLabel(){
+      palletCountLabel.textContent=`Cantidad Pallets ${palletCount}`;
+    }
+
+    // --- Funciones para Modal de Turno (Existente) ---
+    function abrirModalTurno(){
+      if(palletCount===0)return alert("Debe generar al menos un pallet antes de finalizar.");
+      modalTurno.classList.add("open");
+    }
+    function cerrarModalTurno(){modalTurno.classList.remove("open");}
+    function confirmarTurno(){
+      const fecha=fechaTurnoInput.value;
+      const hora=turnoHorarioSel.value;
+      const nroSolicitud=Math.floor(Math.random()*9000000)+1111000;
+      alert(`Solicitud finalizada.\nTurno: ${fecha} ${hora}\nN° de Solicitud: ${nroSolicitud}`);
+      cerrarModalTurno();
+    }
+    
+    // --- Funciones para Nuevo Modal de Pallet (QR/Foto) ---
+    function abrirModalPallet(nro){
+        palletModalTitle.textContent = `Pallet N° ${nro} Generado`;
+        // SIMULACIÓN: Aquí se llamaría a un servicio para generar el QR real
+        document.getElementById('btnDownloadQR').onclick = () => { alert("Descargando QR para Pallet N° "+nro); }; 
+        
+        // Reiniciar estado de la foto
+        fotoPalletInput.value = "";
+        fotoStatus.textContent = "Estado: Pendiente";
+        btnContinuarPallet.disabled = true;
+
+        modalPallet.classList.add("open");
+    }
+    function cerrarModalPallet(){
+        modalPallet.classList.remove("open");
+        // Lógica de guardado o post-proceso de la foto iría aquí.
+    }
+    function handleFotoUpload(e) {
+        if (e.target.files.length > 0) {
+            fotoStatus.textContent = "Estado: Foto cargada ("+e.target.files[0].name+")";
+            btnContinuarPallet.disabled = false; // Habilitar el botón al cargar la foto
+        } else {
+            fotoStatus.textContent = "Estado: Pendiente";
+            btnContinuarPallet.disabled = true;
+        }
+    }
+
+
+    init();
+  })();
+  </script>
+</body>
+</html>
